@@ -16,14 +16,10 @@ PERSISTENT_DIR="/data/adb/modules/SetoSkins"
 mv -f "$MODDIR/system/配置.prop" "$PERSISTENT_DIR/配置.prop"
 [ -f "$PERSISTENT_DIR/无温控应用.prop" ] && mv -f "$PERSISTENT_DIR/无温控应用.prop" "$MODDIR/无温控应用.prop" 2>/dev/null || true
 [ -f "$PERSISTENT_DIR/旁路充电配置.prop" ] && mv -f "$PERSISTENT_DIR/旁路充电配置.prop" "$MODDIR/旁路充电配置.prop" 2>/dev/null || true
-dq=$(cat /sys/class/power_supply/battery/charge_full)
 file2=$(ls /sys/class/power_supply/battery/*charge_current /sys/class/power_supply/battery/current_max /sys/class/power_supply/battery/thermal_input_current 2>/dev/null | tr '\n' ' ')
 file3=$(ls /sys/class/power_supply/*/constant_charge_current_max /sys/class/power_supply/*/fast_charge_current /sys/class/power_supply/*/thermal_input_current 2>/dev/null | tr '\n' ' ')
 file4=$(ls /sys/class/power_supply/battery/charge_control_limit 2>/dev/null | tr '\n' ' ')
 file5=$(ls /sys/class/xm_power/charger/charger_thermal/wired_chg_curr /sys/class/xm_power/charger/charger_thermal/wired_chg_curr2 2>/dev/null | tr '\n' ' ')
-cc=$(cat /sys/class/power_supply/battery/charge_full_design)
-bfb=$(echo "$dq $cc" | awk '{printf $1/$2}')
-bfb=$(echo "$bfb 100" | awk '{printf $1*$2}') || bfb="（？）"
 a=$(find /data/system/ -type d -name "thanos*" | tr -d '\n\r')
 b=$(cat $MODDIR/system/节点2.prop)
 show_value() {
@@ -41,24 +37,12 @@ chmod 777 $b/profile_user_io/电量.log
 
 [[ -e /sys/class/power_supply/battery/cycle_count ]] && CYCLE_COUNT="$(cat /sys/class/power_supply/battery/cycle_count) 次" || CYCLE_COUNT="（？）"
 
-if [[ -f /sys/class/power_supply/battery/charge_full ]]; then
-	[[ -e /sys/class/power_supply/battery/charge_full ]] && Battery_capacity="$(expr $(cat /sys/class/power_supply/battery/charge_full) / 1000)mAh"
-elif
-	[[ ! -f /sys/class/power_supply/battery/charge_full ]]
-then
-	[[ -e /sys/class/power_supply/bms/charge_full ]] && Battery_capacity="$(expr $(cat /sys/class/power_supply/bms/charge_full) / 1000)mAh" || Battery_capacity="(?）"
-fi
-
 if test "$(show_value '开启充电Log')" == "true"; then
 if [ -z "$CYCLE_COUNT" ] || [ "$CYCLE_COUNT" = "0" ]; then
     CYCLE_COUNT="未获取节点"
 fi
 
-if [ -z "$Battery_capacity" ] || [ "$Battery_capacity" = "0" ]; then
-    Battery_capacity="未获取节点"
-fi
-
-echo -e "$(date) 模块启动\n电池循环次数: $CYCLE_COUNT\n电池容量: $Battery_capacity\n当前剩余百分比：$bfb%" > "$MODDIR/log.log"
+echo -e "$(date) 模块启动\n电池循环次数: $CYCLE_COUNT" > "$MODDIR/log.log"
 	nohup $MODDIR/system/SetoLog >/dev/null 2>&1 &
 	else
 	rm -rf $MODDIR/log.log
